@@ -1,0 +1,13 @@
+# Files Git should never save or upload
+
+# macOS folder settings
+.DS_Store
+
+# Claude Code's local settings for this folder (preview server config)
+.claude/
+
+# Database setup: stays on this computer, the website doesn't need it
+supabase/
+
+# Installers
+*.pkg

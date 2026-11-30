@@ -1,0 +1,35 @@
+/* Shared colors and fonts for the home page and the app.
+   Light mode by default; dark mode follows the device setting. */
+:root{
+  --ground:#EDF2FA; --card:#FFFFFF; --card2:#F6F9FE; --ink:#1B2744; --muted:#5A6A88; --line:#D3DCEC;
+  --sun:#F5A524; --sun-deep:#C97F0A; --sun-soft:#FFF0D2; --sun-ink:#5A3A00;
+  --math:#3558D0; --math-deep:#23409F; --math-soft:#E2E9FD;
+  --read:#A8438F; --read-deep:#7F2F6B; --read-soft:#F6E2F0;
+  --good:#2C8A51; --good-soft:#DDF2E4; --retry:#C9483A; --retry-soft:#FBE2DE;
+  --coin-silver:#C9CFD8; --coin-silver-edge:#9AA3B1; --coin-copper:#D08A5A; --coin-copper-edge:#A5623A; --bill:#9CC7A0; --bill-edge:#5E9164;
+  --clock-face:#FFFFFF;
+  --display:"Baloo 2", "Trebuchet MS", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#0F1628; --card:#18223A; --card2:#1D2944; --ink:#E8EEFA; --muted:#9DAAC6; --line:#2C3858;
+    --sun:#F7B443; --sun-deep:#B8790F; --sun-soft:#3A2C12; --sun-ink:#FFE2A8;
+    --math:#86A2FF; --math-deep:#5B79DE; --math-soft:#1E2A55;
+    --read:#E58BD0; --read-deep:#B55FA0; --read-soft:#3A1D37;
+    --good:#5CC784; --good-soft:#15352A; --retry:#F17C6B; --retry-soft:#3E1D1A;
+    --coin-silver:#AEB6C3; --coin-silver-edge:#7C8595; --coin-copper:#C27E50; --coin-copper-edge:#8E5431; --bill:#6FA676; --bill-edge:#4C7F53;
+    --clock-face:#EEF2F8;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#0F1628; --card:#18223A; --card2:#1D2944; --ink:#E8EEFA; --muted:#9DAAC6; --line:#2C3858;
+  --sun:#F7B443; --sun-deep:#B8790F; --sun-soft:#3A2C12; --sun-ink:#FFE2A8;
+  --math:#86A2FF; --math-deep:#5B79DE; --math-soft:#1E2A55;
+  --read:#E58BD0; --read-deep:#B55FA0; --read-soft:#3A1D37;
+  --good:#5CC784; --good-soft:#15352A; --retry:#F17C6B; --retry-soft:#3E1D1A;
+  --coin-silver:#AEB6C3; --coin-silver-edge:#7C8595; --coin-copper:#C27E50; --coin-copper-edge:#8E5431; --bill:#6FA676; --bill-edge:#4C7F53;
+  --clock-face:#EEF2F8;
+}

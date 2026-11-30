@@ -1,0 +1,36 @@
+/* Home page styles. Colors and fonts come from theme.css. */
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.5}
+h1,h2{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:8px}
+
+.bar,main,.foot{max-width:980px;margin:0 auto;padding-inline:20px}
+.bar{padding-block:14px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:22px;text-decoration:none}
+.brand svg{width:40px;height:40px}
+
+.hero{text-align:center;padding:48px 0 40px;display:grid;justify-items:center;gap:14px}
+.hero h1{font-size:clamp(40px,8vw,68px);font-weight:800}
+.lead{margin:0;font-size:clamp(19px,2.6vw,23px);color:var(--muted);max-width:34ch}
+.start{display:inline-flex;align-items:center;font-family:var(--display);font-weight:800;font-size:28px;text-decoration:none;
+  padding:14px 36px;margin-top:10px;border-radius:18px;background:var(--sun);color:var(--sun-ink);box-shadow:0 5px 0 var(--sun-deep);transition:transform .08s,box-shadow .08s}
+.start:active{transform:translateY(4px);box-shadow:0 1px 0 var(--sun-deep)}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media (max-width:760px){.cards{grid-template-columns:1fr}}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px}
+.card h2{font-size:28px;font-weight:800;margin:12px 0 4px}
+.card p{margin:0;color:var(--muted)}
+.icon{width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:19px;line-height:1;text-align:center}
+.math h2{color:var(--math)} .math .icon{background:var(--math-soft);color:var(--math)}
+.read h2{color:var(--read)} .read .icon{background:var(--read-soft);color:var(--read)}
+.soon{border-style:dashed} .soon h2{color:var(--good)} .soon .icon{background:var(--good-soft);color:var(--good);font-size:30px}
+.badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--sun-soft);color:var(--sun-ink);margin-right:4px}
+
+.grown{margin:28px 0 0;background:var(--card2);border:2px solid var(--line);border-radius:22px;padding:20px 24px}
+.grown h2{font-size:24px}
+.grown ul{margin:8px 0 0;padding-left:22px;color:var(--muted)}
+
+.foot{padding-block:28px;text-align:center;font-size:14px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
