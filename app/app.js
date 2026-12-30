@@ -390,19 +390,21 @@ const STORIES=[
 ];
 
 /* ---------- state + storage ---------- */
-const LSKEY='study-trail-v1';
+/* Each kid gets a separate copy on this device, labeled with the kid's random key. */
+let kidKey=null;
+const LSKEY=()=>'study-trail-v1:'+kidKey;
 const fresh=()=>({v:1,stars:0,streak:0,lastDay:null,days:[],skills:{},rounds:[],missed:[],stories:{},settings:{roundLen:10,rate:0.95,voice:''},updatedAt:0});
 function normalize(s){const f=fresh();s=Object.assign(f,s||{});s.settings=Object.assign(fresh().settings,s.settings||{});const R={0.7:0.8,0.85:0.95,1:1.05};if(R[s.settings.rate])s.settings.rate=R[s.settings.rate];return s}
 let state=fresh();
-try{const raw=localStorage.getItem(LSKEY);if(raw)state=normalize(JSON.parse(raw))}catch(e){}
-function saveLocal(){try{localStorage.setItem(LSKEY,JSON.stringify(state))}catch(e){}}
+function loadKid(){kidKey=Cloud.kid;state=fresh();try{const raw=localStorage.getItem(LSKEY());if(raw)state=normalize(JSON.parse(raw))}catch(e){}round=null;resetArm=false;go('home')}
+function saveLocal(){if(!kidKey)return;try{localStorage.setItem(LSKEY(),JSON.stringify(state))}catch(e){}}
 /* ---------- cloud sync (Supabase, see cloud.js) ----------
    Every change saves to this device first (instant, works offline), then to
    the cloud 0.8 s later. Between devices, the newest progress wins. */
 let cloudOn=false,saving=false,dirty=false,saveTimer=null,syncMode='local';
 function persist(){state.updatedAt=Date.now();saveLocal();if(!cloudOn)return;clearTimeout(saveTimer);saveTimer=setTimeout(flush,800)}
 function adopt(remote){state=normalize(JSON.parse(JSON.stringify(remote)));saveLocal();refreshIdle()}
-function expired(){cloudOn=false;syncMode='local';if(typeof PinScreen!=='undefined')PinScreen.lock('Time to type your secret code again.')}
+function expired(){cloudOn=false;clearTimeout(saveTimer);syncMode='local';if(typeof PinScreen!=='undefined')PinScreen.lock('Time to type your secret code again.')}
 async function flush(){
   if(!cloudOn)return;if(saving){dirty=true;return}saving=true;
   try{
@@ -415,8 +417,10 @@ async function flush(){
 }
 async function pull(){
   if(!cloudOn||saving)return;
+  const who=kidKey;
   try{
     const r=await Cloud.load();
+    if(who!==kidKey||!cloudOn)return;  /* someone else signed in while we waited */
     if(!r.ok){if(r.error==='expired')expired();return}
     const remote=r.progress;
     if(remote&&(remote.updatedAt||0)>(state.updatedAt||0))adopt(remote);
@@ -426,7 +430,14 @@ async function pull(){
 }
 async function initStore(){
   if(!Cloud.configured||!Cloud.token)return;
+  if(kidKey!==Cloud.kid)loadKid();  /* same kid coming back keeps their place */
   cloudOn=true;await pull();
+}
+/* Save, forget who was signed in, and reload so nothing carries over to the next kid. */
+async function logOut(){
+  hush();clearTimeout(saveTimer);
+  if(cloudOn&&state.updatedAt)try{await Promise.race([Cloud.save(state),new Promise(r=>setTimeout(r,3000))])}catch(e){}
+  Cloud.signOut();location.reload();
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});  /* catch up when the iPad wakes */
 window.addEventListener('online',()=>{if(cloudOn)flush()});
@@ -468,7 +479,7 @@ function homeView(){
   const sg=suggestion();
   const tiles=subj=>Object.entries(SKILLS).filter(([,s])=>s.subj===subj).map(([id,s])=>{const sk=state.skills[id];const L=sk?sk.level:1;const a=sk?acc(sk):null;
     return `<button class="tile" data-act="start" data-id="${id}"><div class="glyph">${glyph(id)}</div><div><b>${s.name}</b><span class="blurb">${s.blurb}</span></div><div class="lvl"><div class="pips">${[1,2,3].map(i=>`<i class="${i<=L?'on':''}"></i>`).join('')}</div>${a===null?'New':a+'%'}</div></button>`}).join('');
-  return `<section class="hello"><div><h2>${greet}!</h2><p>Pick something to practice. Right answers earn stars. In Adding, Subtracting and Word Problems, a right answer on any try counts!</p></div>
+  return `<section class="hello"><div><h2>${greet}${Cloud.name?', '+esc(Cloud.name):''}!</h2><p>Pick something to practice. Right answers earn stars. In Adding, Subtracting and Word Problems, a right answer on any try counts!</p></div>
     <button class="pickday" data-act="start" data-id="${sg.id}">${ICON.star}<div><b>Try this: ${SKILLS[sg.id].name}</b><span>${sg.why}</span></div></button></section>
   <div class="subjects"><section class="subject math"><header><h3>Math</h3><span class="tag">6 trails</span></header><div class="tiles">${tiles('math')}</div></section>
   <section class="subject read"><header><h3>Reading</h3><span class="tag">4 trails</span></header><div class="tiles">${tiles('read')}</div></section></div>`;
@@ -609,7 +620,7 @@ function parentView(){
   const weak=Object.entries(state.skills).filter(([,k])=>k.recent.length>=5&&acc(k)<60).map(([id])=>SKILLS[id].name);
   const note=!total?'No practice yet. Results show up here after the first round.':`${strong.length?`Strong: ${strong.join(', ')}. `:''}${weak.length?`Worth more practice: ${weak.join(', ')}.`:'No weak spots right now.'}`;
   return `<div class="dash">
-  <div class="quizbar"><button class="btn ghost small" data-act="home">${ICON.back} Back to practice</button><h2>Progress</h2></div>
+  <div class="quizbar"><button class="btn ghost small" data-act="home">${ICON.back} Back to practice</button><h2>${Cloud.name?esc(Cloud.name)+': progress':'Progress'}</h2></div>
   <div class="stats"><div class="stat"><div class="n">${state.stars}</div><div class="l">Stars</div></div><div class="stat"><div class="n">${state.streak||0}</div><div class="l">Day streak</div></div><div class="stat"><div class="n">${week}/7</div><div class="l">Days this week</div></div><div class="stat"><div class="n">${total}</div><div class="l">Questions</div></div><div class="stat"><div class="n">${total?Math.round(100*right/total)+'%':'—'}</div><div class="l">Right</div></div></div>
   <div class="panel"><h3>At a glance</h3><p style="margin:0">${esc(note)}</p></div>
   <div class="panel"><h3>Skills</h3><p class="muted" style="margin:0 0 8px;font-size:14px">Level moves up after 4 right in a row and down after 2 misses in a row. Accuracy is from the last 20 answers.</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Level</th><th>Recent accuracy</th><th>Answered</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>
@@ -682,7 +693,8 @@ document.addEventListener('click',e=>{
   const w=e.target.closest('.w');
   if(w&&!b){say(w.dataset.w||w.textContent);w.classList.add('flash');setTimeout(()=>w.classList.remove('flash'),600);return}
   if(!b)return;const a=b.dataset.act;
-  if(a==='home'){round=null;resetArm=false;go('home')}
+  if(a==='logout')logOut();
+  else if(a==='home'){round=null;resetArm=false;go('home')}
   else if(a==='parent'){gateQ=null;go('gate')}
   else if(a==='start')startSkill(b.dataset.id);
   else if(a==='again')startSkill(round.skill);

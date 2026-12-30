@@ -14,7 +14,7 @@ async function verifyPin(pin) {
 }
 
 function isUnlocked() {
-  return Boolean(Cloud.token);
+  return Boolean(Cloud.token && Cloud.kid);
 }
 
 const PinScreen = (function () {
@@ -40,6 +40,8 @@ const PinScreen = (function () {
 
   function unlock() {
     screen.hidden = true;
+    typed = '';
+    paint();
     shell.inert = false;
     shell.removeAttribute('aria-hidden');
     if (typeof initStore === 'function') initStore();   // load progress from the cloud

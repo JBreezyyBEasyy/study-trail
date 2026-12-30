@@ -1,6 +1,6 @@
 /* ---------- Talking to Supabase ----------
    The website calls three database functions over plain HTTPS (fetch):
-     check_pin(pin)            -> a session token + saved progress
+     check_pin(pin)            -> a session token + which kid the code belongs to
      load_progress(token)      -> saved progress
      save_progress(token,data) -> stores progress (newest wins)
 
@@ -11,11 +11,18 @@
 const SUPABASE_URL = 'https://tsickhzzcpfptyuqtgjq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_vz3NkjEgh7rwQNYRWwyzrg_-K3F8U9I';
 
-const TOKEN_KEY = 'study-trail-session';
+const SESSION_KEY = 'study-trail-session';
+
+function readSession() {
+  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)) || {}; } catch (e) { return {}; }
+}
 
 const Cloud = {
   configured: Boolean(SUPABASE_URL && SUPABASE_KEY),
-  token: sessionStorage.getItem(TOKEN_KEY),
+  token: null,
+  kid: null,    // random label for this kid; keeps progress apart on this device
+  name: '',     // comes from the database, so it's never in the website's code
+  ...readSession(),
 
   async rpc(fn, args) {
     const headers = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
@@ -32,7 +39,9 @@ const Cloud = {
     const r = await this.rpc('check_pin', { p_pin: pin });
     if (r.ok) {
       this.token = r.token;
-      sessionStorage.setItem(TOKEN_KEY, r.token);
+      this.kid = r.kid || 'default';
+      this.name = r.name || '';
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: this.token, kid: this.kid, name: this.name }));
     }
     return r;
   },
@@ -47,6 +56,8 @@ const Cloud = {
 
   signOut() {
     this.token = null;
-    sessionStorage.removeItem(TOKEN_KEY);
+    this.kid = null;
+    this.name = '';
+    sessionStorage.removeItem(SESSION_KEY);
   },
 };

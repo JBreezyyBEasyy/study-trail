@@ -24,7 +24,7 @@ html:fullscreen,html:-webkit-full-screen{background:var(--ground);overflow-y:aut
 .pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-weight:700;font-size:20px;padding:4px 12px;border-radius:999px;background:var(--card);border:2px solid var(--line);font-variant-numeric:tabular-nums}
 .pill svg{width:22px;height:22px}
 .grown{font-size:14px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--muted);font-weight:700}
-@media (max-width:560px){.brand small{display:none}.brand h1{font-size:20px}.pill{font-size:17px;padding:3px 9px}.grown span{display:none}}
+@media (max-width:560px){.brand small{display:none}.brand h1{font-size:20px}.pill{font-size:17px;padding:3px 9px}.grown span{display:none}.top{flex-wrap:wrap;gap:8px}.grown{white-space:nowrap}}
 
 /* chunky pressable buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--display);font-weight:700;font-size:20px;padding:10px 22px;border-radius:14px;border:0;background:var(--sun);color:var(--sun-ink);box-shadow:0 4px 0 var(--sun-deep);transition:transform .08s, box-shadow .08s;min-height:52px}

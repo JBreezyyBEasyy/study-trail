@@ -23,20 +23,24 @@ Then open http://localhost:8000.
 
 ## Database (Supabase)
 
-`supabase/schema.sql` sets up everything (kept on the owner's computer, not in this repository). Run it in Supabase: SQL Editor -> New query -> Run.
+Each kid has their own 6-digit code, and each code has its own progress.
+
+The setup files (`supabase/schema.sql`, then `supabase/002_kid_codes.sql`) are kept on the owner's
+computer, not in this repository. Run them in Supabase: SQL Editor -> New query -> Run.
 The website's URL + publishable key go in `app/cloud.js`.
 
 Grown-up tools (run in the SQL Editor; they can't be called from the website):
 
 ```sql
-select public.admin_set_pin('______');      -- set or change the 6-digit PIN
-select public.admin_unlock();               -- clear a wrong-PIN lockout
-select id, saved_at, data->>'stars' as stars
+select public.admin_add_kid('Name', '______');   -- add a kid with a new code
+select public.admin_set_pin('Name', '______');   -- change a kid's code
+select public.admin_unlock();                    -- clear a wrong-code lockout
+select id, kid_id, saved_at, data->>'stars' as stars
   from public.progress_snapshots order by id desc;   -- list backups
-select public.admin_restore_snapshot(42);   -- restore backup #42
+select public.admin_restore_snapshot(42);        -- restore backup #42
 ```
 
-The website never holds the PIN: only the database can unlock the app.
+The website never holds the codes or names: only the database can unlock the app.
 
 ## Roadmap
 
