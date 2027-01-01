@@ -393,8 +393,12 @@ const STORIES=[
 /* Each kid gets a separate copy on this device, labeled with the kid's random key. */
 let kidKey=null;
 const LSKEY=()=>'study-trail-v1:'+kidKey;
-const fresh=()=>({v:1,stars:0,streak:0,lastDay:null,days:[],skills:{},rounds:[],missed:[],stories:{},settings:{roundLen:10,rate:0.95,voice:''},updatedAt:0});
-function normalize(s){const f=fresh();s=Object.assign(f,s||{});s.settings=Object.assign(fresh().settings,s.settings||{});const R={0.7:0.8,0.85:0.95,1:1.05};if(R[s.settings.rate])s.settings.rate=R[s.settings.rate];return s}
+const fresh=()=>({v:1,stars:0,streak:0,lastDay:null,days:[],skills:{},rounds:[],missed:[],stories:{},log:{},settings:{roundLen:10,rate:0.95,voice:''},updatedAt:0});
+/* Work log by date. Days from before the log existed are rebuilt from the finished rounds that were saved. */
+function logFromRounds(s){const L={},day=d=>L[d]||(L[d]={skills:{},rounds:0,stars:0,old:true});(s.days||[]).forEach(d=>day(d));
+  (s.rounds||[]).forEach(r=>{const e=day(r.d),k=e.skills[r.skill]||(e.skills[r.skill]={n:0,right:0});k.n+=r.total;k.right+=r.right;e.rounds++;e.stars+=r.stars||0});return L}
+function dayLog(){const t=todayStr(),L=state.log;if(!L[t]){L[t]={skills:{},rounds:0,stars:0};Object.keys(L).sort().slice(0,-400).forEach(k=>{delete L[k]})}return L[t]}
+function normalize(s){if(s&&!s.log)s.log=logFromRounds(s);const f=fresh();s=Object.assign(f,s||{});s.settings=Object.assign(fresh().settings,s.settings||{});const R={0.7:0.8,0.85:0.95,1:1.05};if(R[s.settings.rate])s.settings.rate=R[s.settings.rate];return s}
 let state=fresh();
 function loadKid(){kidKey=Cloud.kid;state=fresh();try{const raw=localStorage.getItem(LSKEY());if(raw)state=normalize(JSON.parse(raw))}catch(e){}round=null;resetArm=false;go('home')}
 function saveLocal(){if(!kidKey)return;try{localStorage.setItem(LSKEY(),JSON.stringify(state))}catch(e){}}
@@ -454,7 +458,7 @@ let view='home',round=null,gateQ=null,resetArm=false;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2200)}
 function updateTop(){$('#starPill').innerHTML=`${ICON.star}<span>${state.stars}</span><span class="sr"> stars</span>`;$('#streakPill').innerHTML=`${ICON.flame}<span>${state.streak||0}</span><span class="sr"> day streak</span>`}
 function go(v){hush();view=v;render();window.scrollTo({top:0})}
-function render(){updateTop();const app=$('#app');
+function render(){updateTop();document.body.dataset.v=view;const app=$('#app');
   if(view==='home')app.innerHTML=homeView();
   else if(view==='quiz')app.innerHTML=quizView();
   else if(view==='shelf')app.innerHTML=shelfView();
@@ -526,6 +530,7 @@ function record(q){
   markDay();
   const id=round.skill,sk=skill(id);sk.total++;if(q.ok)sk.right++;sk.recent.push(!!q.ok);sk.recent=sk.recent.slice(-20);
   round.results.push(!!q.ok);
+  const dl=dayLog(),ds=dl.skills[id]||(dl.skills[id]={n:0,right:0});ds.n++;if(q.ok){ds.right++;dl.stars++}
   if(!q.firstTry){const plain=(q.speak||'').slice(0,220);state.missed.unshift({d:todayStr(),skill:id,q:plain,given:String(q.wrongs[0]??q.given),answer:String(q.answer)+(q.unit||'')});state.missed=state.missed.slice(0,40)}
   if(!round.story){
     if(q.firstTry){sk.run=Math.max(sk.run,0)+1;if(sk.run>=4&&sk.level<3){sk.level++;sk.run=0;round.levelMsg=`Level up! ${SKILLS[id].name} is now at ${LEVEL_NAMES[sk.level]}.`;toast('Level up!')}}
@@ -543,6 +548,7 @@ function advance(){
 function finishRound(){
   const right=round.results.filter(Boolean).length,total=round.results.length;
   round.bonus=total&&right/total>=.8?3:0;state.stars+=round.bonus;round.stars+=round.bonus;
+  const dl=dayLog();dl.rounds++;dl.stars+=round.bonus;
   state.rounds.unshift({d:todayStr(),skill:round.skill,title:round.story?round.story.title:null,right,total,stars:round.stars});state.rounds=state.rounds.slice(0,100);
   if(round.story){const prev=state.stories[round.story.id]||0;state.stories[round.story.id]=Math.max(prev,right)}
   persist();go('result');
@@ -565,10 +571,10 @@ function quizView(){
   const look=round.story?`<details class="look"><summary>Look back at the story</summary>${round.story.text.map(p=>`<p>${esc(p)}</p>`).join('')}</details>`:'';
   const next=q.status==='done'?`<div class="nextrow"><button class="btn ${s.subj}" data-act="next">${round.i+1>=len?'See my stars':'Next'} ›</button></div>`:'';
   const usePad=!round.story&&(MULTI(round.skill)||q.word);
-  const body=usePad?`<div class="work"><div class="workq">${q.visual?`<div class="visual">${q.visual}</div>`:''}${ans}</div>${padHTML(q)}</div>`:`${q.visual?`<div class="visual">${q.visual}</div>`:''}${ans}`;
+  const body=usePad?`<div class="work${next?' done':''}"><div class="workq">${q.visual?`<div class="visual">${q.visual}</div>`:''}${ans}</div>${padHTML(q)}<div class="fbrow">${fb}${next}</div></div>`:`${q.visual?`<div class="visual">${q.visual}</div>`:''}${ans}`;
   return `<div class="quizbar"><button class="btn ghost small" data-act="quit">${ICON.back} Quit</button><div class="qtitle">${round.story?esc(round.story.title):s.name}</div><div class="trail" aria-label="Question ${round.i+1} of ${len}">${trail}</div></div>
   <section class="qcard ${s.subj==='read'?'readq':''}"><div class="qhead"><div class="prompt${q.word?' wp':''}">${q.prompt}</div>${canSpeak?`<button class="say" data-act="sayq" aria-label="Read it to me">${ICON.speak}</button>`:''}</div>
-  ${body}${fb}${next}${look}</section>`;
+  ${body}${usePad||!(fb||next)?'':`<div class="fbrow">${fb}${next}</div>`}${look}</section>`;
 }
 
 /* story screens */
@@ -611,6 +617,27 @@ function resultView(){
 function gateView(){if(!gateQ)gateQ=[rnd(6,9),rnd(6,9)];
   return `<form class="gate" data-form="gate"><h2>Grown-ups only</h2><p class="muted" style="margin:0">Answer to open the progress page.</p><label for="gateIn" class="big">${gateQ[0]} × ${gateQ[1]} = ?</label><input id="gateIn" inputmode="numeric" autocomplete="off"><div class="row"><button class="btn" type="submit">Open</button><button class="btn ghost" type="button" data-act="home">Back</button></div><p id="gateMsg" class="danger" style="margin:0"></p></form>`}
 function status(sk){if(!sk||!sk.total)return '<span class="chip n">Not started</span>';const a=acc(sk);if(sk.recent.length<5)return '<span class="chip n">Just started</span>';if(a>=85&&sk.level===3)return '<span class="chip g">Mastered</span>';if(a>=70)return '<span class="chip g">Doing well</span>';if(a>=50)return '<span class="chip y">Growing</span>';return '<span class="chip r">Needs practice</span>'}
+let logDay=null; /* null = today */
+const toDate=d=>{const[y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x)};
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+function dayTotals(e){const v=Object.values(e.skills);return{n:v.reduce((a,k)=>a+k.n,0),right:v.reduce((a,k)=>a+k.right,0)}}
+function dayBody(){
+  const d=logDay||todayStr(),e=state.log[d];
+  const label=toDate(d).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+(d===todayStr()?' (today)':'');
+  let out=`<p style="margin:12px 0 8px"><b>${esc(label)}</b></p>`;
+  if(!e)out+='<p class="empty" style="margin:0">No practice on this day.</p>';
+  else{const t=dayTotals(e);
+    out+=t.n?`<div class="stats"><div class="stat"><div class="n">${t.n}</div><div class="l">Questions</div></div><div class="stat"><div class="n">${t.right}</div><div class="l">Right</div></div><div class="stat"><div class="n">${e.rounds}</div><div class="l">Rounds finished</div></div><div class="stat"><div class="n">${e.stars}</div><div class="l">Stars</div></div></div>
+    <ul class="list" style="margin-top:8px">${Object.keys(SKILLS).filter(id=>e.skills[id]).map(id=>{const k=e.skills[id];return `<li><span><b>${SKILLS[id].name}</b></span><span class="meta">${plural(k.n,'question')} · ${k.right} right (${Math.round(100*k.right/k.n)}%)</span></li>`}).join('')}</ul>`:'<p class="empty" style="margin:0">Practiced on this day, but the amount was not saved.</p>';
+    if(e.old&&t.n)out+='<p class="muted" style="margin:8px 0 0;font-size:14px">This day started before the daily log was added, so rounds that were not finished may be missing.</p>';
+  }
+  const days=Object.keys(state.log).sort().reverse().slice(0,31);
+  if(days.length)out+=`<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">All recent practice days</summary><ul class="list">${days.map(x=>{const t=dayTotals(state.log[x]);return `<li style="align-items:center"><button class="btn ghost small" data-act="logday" data-d="${esc(x)}">${esc(toDate(x).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</button><span class="meta">${t.n?`${plural(t.n,'question')} · ${t.right} right`:'Amount not saved'}</span></li>`}).join('')}</ul></details>`;
+  return out;
+}
+function dayPanel(){return `<div class="panel"><h3>Work by day</h3><p class="muted" style="margin:0 0 8px;font-size:14px">Pick a date to see how much was done that day.</p><div class="row" style="justify-content:flex-start;align-items:center"><button class="btn ghost small" data-act="logstep" data-n="-1" aria-label="Day before">‹</button><input type="date" id="logDate" class="vsel" aria-label="Date" max="${todayStr()}" value="${logDay||todayStr()}"><button class="btn ghost small" data-act="logstep" data-n="1" aria-label="Day after">›</button></div><div id="logBody" aria-live="polite">${dayBody()}</div></div>`}
+function showDay(d){if(!d||d>todayStr())d=todayStr();logDay=d;const i=$('#logDate');if(i&&i.value!==d)i.value=d;const b=$('#logBody');if(b)b.innerHTML=dayBody()}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='logDate')showDay(e.target.value)});
 function parentView(){
   const total=Object.values(state.skills).reduce((s,k)=>s+k.total,0),right=Object.values(state.skills).reduce((s,k)=>s+k.right,0);
   const wk=[];for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);wk.push(todayStr(d))}const week=state.days.filter(d=>wk.includes(d)).length;
@@ -624,6 +651,7 @@ function parentView(){
   <div class="stats"><div class="stat"><div class="n">${state.stars}</div><div class="l">Stars</div></div><div class="stat"><div class="n">${state.streak||0}</div><div class="l">Day streak</div></div><div class="stat"><div class="n">${week}/7</div><div class="l">Days this week</div></div><div class="stat"><div class="n">${total}</div><div class="l">Questions</div></div><div class="stat"><div class="n">${total?Math.round(100*right/total)+'%':'—'}</div><div class="l">Right</div></div></div>
   <div class="panel"><h3>At a glance</h3><p style="margin:0">${esc(note)}</p></div>
   <div class="panel"><h3>Skills</h3><p class="muted" style="margin:0 0 8px;font-size:14px">Level moves up after 4 right in a row and down after 2 misses in a row. Accuracy is from the last 20 answers.</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Level</th><th>Recent accuracy</th><th>Answered</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+  ${dayPanel()}
   <div class="panel"><h3>Recent rounds</h3>${state.rounds.length?`<ul class="list">${state.rounds.slice(0,12).map(r=>`<li><span><b>${SKILLS[r.skill].name}</b>${r.title?` · ${esc(r.title)}`:''}</span><span class="meta">${esc(r.d)} · ${r.right}/${r.total} right · +${r.stars} stars</span></li>`).join('')}</ul>`:'<p class="empty">No rounds yet.</p>'}</div>
   <div class="panel"><h3>Needs another look</h3><p class="muted" style="margin:0 0 8px;font-size:14px">Questions missed on the first try, newest first (in Adding, Subtracting and Word Problems, some were then answered right on a later try).</p>${state.missed.length?`<ul class="list">${state.missed.slice(0,15).map(m=>`<li><span>${esc(m.q)}</span><span class="meta">${SKILLS[m.skill]?SKILLS[m.skill].name:''} · said <b>${esc(m.given)}</b> · answer <b>${esc(m.answer)}</b></span></li>`).join('')}</ul>`:'<p class="empty">Nothing missed yet.</p>'}</div>
   <div class="panel"><h3>Settings</h3>
@@ -695,7 +723,7 @@ document.addEventListener('click',e=>{
   if(!b)return;const a=b.dataset.act;
   if(a==='logout')logOut();
   else if(a==='home'){round=null;resetArm=false;go('home')}
-  else if(a==='parent'){gateQ=null;go('gate')}
+  else if(a==='parent'){gateQ=null;logDay=null;go('gate')}
   else if(a==='start')startSkill(b.dataset.id);
   else if(a==='again')startSkill(round.skill);
   else if(a==='quit'){round=null;go('home')}
@@ -714,6 +742,8 @@ document.addEventListener('click',e=>{
   else if(a==='storyqs'){reading=false;hush();nextQ();go('quiz');speakQ()}
   else if(a==='setlen'){state.settings.roundLen=+b.dataset.n;persist();render()}
   else if(a==='setrate'){state.settings.rate=+b.dataset.r;persist();render();say('This is how fast I will read.')}
+  else if(a==='logday')showDay(b.dataset.d);
+  else if(a==='logstep'){const x=toDate(logDay||todayStr());x.setDate(x.getDate()+(+b.dataset.n));showDay(todayStr(x))}
   else if(a==='reset1'){resetArm=true;render()}
   else if(a==='reset0'){resetArm=false;render()}
   else if(a==='reset2'){const keep=state.settings;state=fresh();state.settings=keep;resetArm=false;persist();render();toast('Progress erased')}

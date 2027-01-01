@@ -182,6 +182,7 @@ details.look p{font-size:18px;line-height:1.6;margin:8px 0}
 .gate{max-width:440px;margin:30px auto;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:24px;display:grid;gap:14px;text-align:center}
 .gate input{font:700 30px var(--display);width:140px;text-align:center;padding:6px;border-radius:12px;border:3px solid var(--ink);background:var(--card2);color:var(--ink);justify-self:center}
 .dash{display:grid;gap:22px;font-size:16px}
+.dash>*{min-width:0} /* wide table scrolls inside its box on phones */
 .dash h2{font-size:30px}
 .dash h3{font-size:22px;margin-bottom:8px}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 18px}
@@ -214,3 +215,141 @@ td.num{font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)}
 .empty{color:var(--muted);font-style:italic}
 .danger{color:var(--retry);font-weight:700}
+
+/* one-screen layout: quiz and home fit without scrolling */
+body[data-v=quiz]{height:100vh;height:100dvh;min-height:0;overflow:hidden;padding-block:0!important}
+body[data-v=quiz] .wrap{height:100%;display:flex;flex-direction:column;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+body[data-v=quiz] .top{position:static;flex:none;padding-block:6px!important;margin-bottom:8px}
+body[data-v=quiz] #app{flex:1;min-height:0;display:flex;flex-direction:column}
+body[data-v=quiz] .quizbar{flex:none;margin-bottom:8px;flex-wrap:nowrap}
+body[data-v=quiz] .quizbar .btn{flex:none;white-space:nowrap}
+body[data-v=quiz] .quizbar .qtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body[data-v=quiz] .trail{flex-wrap:nowrap;gap:4px}
+body[data-v=quiz] .trail i{width:14px;height:14px}
+body[data-v=quiz] .qcard{flex:0 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:14px 18px}
+body[data-v=quiz] .qcard>*{flex:none}
+body[data-v=quiz] .qcard:has(.work){flex:1 1 auto;max-height:620px}
+body[data-v=quiz] .qcard>.work{flex:1 1 0;min-height:0}
+body[data-v=quiz] .qhead{align-items:center}
+body[data-v=quiz] .prompt{font-size:clamp(20px,3vw,27px)}
+body[data-v=quiz] .prompt.wp{font-size:clamp(18px,2.5vw,23px);line-height:1.35}
+body[data-v=quiz] .say{width:44px;height:44px}
+body[data-v=quiz] .work{display:grid;gap:10px 18px;grid-template-columns:minmax(250px,1fr) minmax(0,1.4fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"q pad" "q fb";align-items:stretch}
+body[data-v=quiz] .workq{grid-area:q;align-content:start;gap:12px}
+body[data-v=quiz] .pad{grid-area:pad;min-height:0;display:flex;flex-direction:column;gap:6px}
+body[data-v=quiz] .padtools{flex:none}
+body[data-v=quiz] .padtools .lbl{display:none}
+body[data-v=quiz] .ptool{min-height:40px}
+body[data-v=quiz] .padbox{flex:1 1 0;height:auto;min-height:90px}
+body[data-v=quiz] .padbox .ph{font-size:15px}
+body[data-v=quiz] .stack{font-size:52px!important;padding-top:0}
+body[data-v=quiz] .display{font-size:34px!important;min-height:54px!important;padding:0 18px;line-height:48px}
+body[data-v=quiz] .entry{gap:10px}
+body[data-v=quiz] #app .keypad{gap:8px!important}
+body[data-v=quiz] #app .key{height:52px!important;padding:0}
+body[data-v=quiz] .opt{min-height:54px;padding:9px 14px}
+body[data-v=quiz] .opts{gap:10px}
+body[data-v=quiz] .clock svg{width:min(220px,30vh)}
+body[data-v=quiz] .fbrow{display:flex;align-items:center;gap:12px}
+body[data-v=quiz] .fbrow .feedback{flex:1;min-width:0;font-size:17px;line-height:1.35}
+body[data-v=quiz] .fbrow .feedback:not(:empty){padding:8px 14px}
+body[data-v=quiz] .fbrow .feedback h4{font-size:20px}
+body[data-v=quiz] .nextrow{flex:none}
+body[data-v=quiz] .work .fbrow{grid-area:fb;min-height:44px}
+body[data-v=quiz] .work .feedback.retry p{display:none}
+body[data-v=quiz] .work .feedback.retry h4{margin:0}
+body[data-v=quiz] .work.done{grid-template-rows:auto minmax(0,1fr);grid-template-areas:"q pad" "fb pad"}
+body[data-v=quiz] .work.done .fbrow{flex-direction:column;align-items:stretch;overflow-y:auto;padding-bottom:4px}
+body[data-v=quiz] .work.done .fbrow .feedback{flex:none}
+body[data-v=quiz] .work.done .nextrow .btn{width:100%}
+body[data-v=quiz] details.look[open]{max-height:45vh;overflow-y:auto}
+@media (max-width:699px),(max-height:560px){
+body[data-v=quiz] .top{display:none}
+body[data-v=quiz] .wrap{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+body[data-v=quiz] #app .keypad{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px!important;width:100%}
+body[data-v=quiz] #app .key{height:46px!important;font-size:23px;box-shadow:0 3px 0 var(--line)}
+body[data-v=quiz] #app .key.go{font-size:16px;box-shadow:0 3px 0 var(--sun-deep)}
+body[data-v=quiz] .stack{font-size:40px!important}
+body[data-v=quiz] .display{font-size:28px!important;min-height:46px!important;line-height:40px;min-width:120px}
+body[data-v=quiz] .clock svg{width:min(170px,30vh)}
+body[data-v=quiz] .opts:not(.one){grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-v=quiz] .opt{min-height:46px;padding:7px 10px;font-size:19px}
+body[data-v=quiz] .opts.one .opt{font-size:17px}
+body[data-v=quiz] .qcard{gap:10px;padding:10px 12px;border-radius:18px}
+body[data-v=quiz] .say{width:38px;height:38px}
+body[data-v=quiz] .sentence{font-size:20px;padding:8px 12px}
+body[data-v=quiz] .spellin{font-size:28px;padding:4px 12px}
+body[data-v=quiz] .fbrow .feedback{font-size:15px}
+body[data-v=quiz] .fbrow .feedback h4{font-size:18px}
+body[data-v=quiz] .fbrow .btn{font-size:17px;padding:8px 14px;min-height:46px}
+body[data-v=quiz] .qcard:has(.nextrow) .opt:not(.right):not(.wrong){display:none}
+}
+@media (max-width:699px){
+body[data-v=quiz]{padding-inline:10px}
+body[data-v=quiz] .trail i{width:9px;height:9px;border-width:1.5px}
+body[data-v=quiz] .trail{gap:3px}
+body[data-v=quiz] .quizbar{gap:8px}
+body[data-v=quiz] .quizbar .qtitle{font-size:18px}
+body[data-v=quiz] .work{gap:8px 12px;grid-template-columns:1fr 1fr;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"vis disp" "fb fb" "pad pad" "keys keys"}
+body[data-v=quiz] .work:not(:has(.visual)){grid-template-areas:"disp disp" "fb fb" "pad pad" "keys keys"}
+body[data-v=quiz] .workq,body[data-v=quiz] .work .entry{display:contents}
+body[data-v=quiz] .work .visual{grid-area:vis}
+body[data-v=quiz] .work .display{grid-area:disp;align-self:center;justify-self:center}
+body[data-v=quiz] .work .keypad{grid-area:keys}
+body[data-v=quiz] .work .fbrow{min-height:0}
+body[data-v=quiz] .work .fbrow:empty{display:none}
+body[data-v=quiz] .work .fbrow .feedback.retry{padding:4px 12px}
+body[data-v=quiz] .ptool{min-height:36px;font-size:13px}
+body[data-v=quiz] .work.done,body[data-v=quiz] .work.done:not(:has(.visual)){grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"vis vis" "pad pad" "fb fb"}
+body[data-v=quiz] .coin svg{zoom:.75}
+body[data-v=quiz] .coin{font-size:11px;gap:0}
+}
+@media (max-height:700px){body[data-v=quiz] #app .key{height:44px!important}body[data-v=quiz] #app .keypad{gap:7px!important}}
+@media (max-width:699px) and (max-height:600px){body[data-v=quiz] #app .key{height:40px!important}body[data-v=quiz] .prompt.wp{font-size:17px;line-height:1.25}body[data-v=quiz] .fbrow .feedback{font-size:14px}}
+@media (min-width:700px) and (max-height:420px){body[data-v=quiz] .stack{font-size:30px!important}body[data-v=quiz] #app .key{height:36px!important}body[data-v=quiz] .display{min-height:38px!important;line-height:32px;font-size:24px!important}body[data-v=quiz] .entry,body[data-v=quiz] .workq{gap:6px}body[data-v=quiz] .qcard{gap:6px;padding:6px 12px}}
+body[data-v=home]{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+body[data-v=home] .top{margin-bottom:10px;padding-bottom:8px}
+body[data-v=home] .hello{margin-bottom:10px;align-items:center;flex-wrap:nowrap}
+body[data-v=home] .hello h2{font-size:clamp(24px,3.4vw,32px)}
+body[data-v=home] .hello p{font-size:15px;line-height:1.3}
+body[data-v=home] .pickday{flex:none;padding:6px 12px;text-align:left}
+body[data-v=home] .subjects{gap:14px}
+body[data-v=home] .subject{padding:10px 14px 14px}
+body[data-v=home] .subject header{margin-bottom:6px}
+body[data-v=home] .subject header h3{font-size:23px}
+body[data-v=home] .tiles{gap:8px}
+body[data-v=home] .tile{grid-template-columns:48px minmax(0,1fr) auto;padding:5px 10px;gap:12px}
+body[data-v=home] .glyph{width:48px;height:48px;font-size:14px;border-radius:12px}
+body[data-v=home] .glyph svg{width:34px;height:34px}
+body[data-v=home] .tile b{font-size:18px}
+body[data-v=home] .tile span.blurb{font-size:13px;line-height:1.25;display:block}
+body[data-v=home] .foot{margin:8px 0 0;font-size:12px}
+@media (max-width:760px){
+body[data-v=home]{padding-inline:10px}
+body[data-v=home] .top{gap:8px}
+body[data-v=home] .fsbtn{display:none}
+body[data-v=home] .brand .mark{width:30px;height:30px}
+body[data-v=home] .hello{display:grid;gap:6px;margin-bottom:8px}
+body[data-v=home] .hello p,body[data-v=home] .tile span.blurb,body[data-v=home] .pickday div span,body[data-v=home] .foot{display:none}
+body[data-v=home] .pickday{padding:4px 12px}
+body[data-v=home] .pickday svg{width:24px;height:24px}
+body[data-v=home] .subjects{gap:8px}
+body[data-v=home] .subject{padding:6px 10px 10px;border-radius:16px}
+body[data-v=home] .subject header{margin-bottom:4px}
+body[data-v=home] .subject header h3{font-size:19px}
+body[data-v=home] .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+body[data-v=home] .tile{grid-template-columns:38px minmax(0,1fr);gap:8px;padding:4px 7px;border-radius:12px}
+body[data-v=home] .glyph{width:38px;height:38px;font-size:11px;border-radius:9px}
+body[data-v=home] .glyph svg{width:26px;height:26px}
+body[data-v=home] .tile b{font-size:15px;line-height:1.1}
+body[data-v=home] .lvl{grid-column:2;flex-direction:row;align-items:center;justify-self:start;font-size:10px;margin-top:-6px;gap:6px}
+body[data-v=home] .pips i{width:7px;height:7px}
+}
+@media (min-width:761px){
+body[data-v=story] .story{max-width:940px;padding:14px 24px}
+body[data-v=story] .story h2{font-size:28px;margin-bottom:6px}
+body[data-v=story] .story .tools{margin-bottom:8px}
+body[data-v=story] .story p{font-size:20px;line-height:1.55;margin-bottom:9px;max-width:none}
+body[data-v=story] .story .tip{font-size:14px;margin-bottom:4px}
+body[data-v=story] .story .tools~.row{display:none}
+}
